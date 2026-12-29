@@ -36,7 +36,7 @@ label:has(input+input) input{width:74px}label:has(input+input){justify-content:f
 <div class="grid">
 <section><h2>Aérodrome et météo</h2>
 <label>Élévation (ft)<input id="elev" type="number" value="7000"></label>
-<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>QNH<input id="qnh" type="number" step="0.01" value="1020"><select id="qu" style="width:80px"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
 <label>Température (°C)<input id="oat" type="number" value="25"></label>
 <label>Point de rosée (°C)<input id="dew" type="number" value="5"></label>
 <label>Direction du vent (°)<input id="wdir" type="number" value="0"></label>
@@ -77,7 +77,7 @@ label:has(input+input) input{width:74px}label:has(input+input){justify-content:f
 <div class="grid">
 <section><h2>Airfield and weather</h2>
 <label>Elevation (ft)<input id="elev" type="number" value="7000"></label>
-<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>QNH<input id="qnh" type="number" step="0.01" value="1020"><select id="qu" style="width:80px"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
 <label>Temperature (°C)<input id="oat" type="number" value="25"></label>
 <label>Dew point (°C)<input id="dew" type="number" value="5"></label>
 <label>Wind direction (°)<input id="wdir" type="number" value="0"></label>
@@ -118,7 +118,7 @@ label:has(input+input) input{width:74px}label:has(input+input){justify-content:f
 <div class="grid">
 <section><h2>Flugplatz und Wetter</h2>
 <label>Platzhöhe (ft)<input id="elev" type="number" value="7000"></label>
-<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>QNH<input id="qnh" type="number" step="0.01" value="1020"><select id="qu" style="width:80px"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
 <label>Temperatur (°C)<input id="oat" type="number" value="25"></label>
 <label>Taupunkt (°C)<input id="dew" type="number" value="5"></label>
 <label>Windrichtung (°)<input id="wdir" type="number" value="0"></label>
@@ -159,7 +159,7 @@ label:has(input+input) input{width:74px}label:has(input+input){justify-content:f
 <div class="grid">
 <section><h2>Aeródromo y meteorología</h2>
 <label>Elevación (ft)<input id="elev" type="number" value="7000"></label>
-<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>QNH<input id="qnh" type="number" step="0.01" value="1020"><select id="qu" style="width:80px"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
 <label>Temperatura (°C)<input id="oat" type="number" value="25"></label>
 <label>Punto de rocío (°C)<input id="dew" type="number" value="5"></label>
 <label>Dirección del viento (°)<input id="wdir" type="number" value="0"></label>
@@ -203,9 +203,10 @@ function calc(){
  for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
  v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
  if(v.dew>v.oat||v.wspd<0)bad=true;
- if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Remplissez tous les champs avec des nombres valides.</span>';return}
+ if(bad||v.qnh*($('qu').value=='inHg'?33.8639:1)<850||v.qnh*($('qu').value=='inHg'?33.8639:1)>1100||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Remplissez tous les champs avec des nombres valides.</span>';return}
  const ang=(v.wdir-v.hdg)*Math.PI/180;v.wind=v.wspd*Math.cos(ang);const xw=Math.abs(v.wspd*Math.sin(ang));
- const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const q=$('qu').value=='inHg'?v.qnh*33.8639:v.qnh;
+ const pa=v.elev+145366*(1-Math.pow(q/1013.25,0.190284));
  const isa=15-1.98*pa/1000;
  const e=6.112*Math.exp(17.62*v.dew/(243.12+v.dew)),p=1013.25*Math.pow(1-6.8756e-6*pa,5.2559);
  const tv=(v.oat+273.15)/(1-0.378*e/p)-273.15;
@@ -237,6 +238,7 @@ const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
 'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
 'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
 $('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('qu').onchange=()=>{const x=parseFloat($('qnh').value),i=$('qu').value=='inHg';if(isFinite(x)&&(i?x>100:x<100))$('qnh').value=i?(x/33.8639).toFixed(2):Math.round(x*33.8639);calc()};
 $('root').oninput=calc;calc();
 },
 en:function(){
@@ -249,9 +251,10 @@ function calc(){
  for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
  v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
  if(v.dew>v.oat||v.wspd<0)bad=true;
- if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Fill in every field with valid numbers.</span>';return}
+ if(bad||v.qnh*($('qu').value=='inHg'?33.8639:1)<850||v.qnh*($('qu').value=='inHg'?33.8639:1)>1100||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Fill in every field with valid numbers.</span>';return}
  const ang=(v.wdir-v.hdg)*Math.PI/180;v.wind=v.wspd*Math.cos(ang);const xw=Math.abs(v.wspd*Math.sin(ang));
- const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const q=$('qu').value=='inHg'?v.qnh*33.8639:v.qnh;
+ const pa=v.elev+145366*(1-Math.pow(q/1013.25,0.190284));
  const isa=15-1.98*pa/1000;
  const e=6.112*Math.exp(17.62*v.dew/(243.12+v.dew)),p=1013.25*Math.pow(1-6.8756e-6*pa,5.2559);
  const tv=(v.oat+273.15)/(1-0.378*e/p)-273.15;
@@ -283,6 +286,7 @@ const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
 'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
 'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
 $('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('qu').onchange=()=>{const x=parseFloat($('qnh').value),i=$('qu').value=='inHg';if(isFinite(x)&&(i?x>100:x<100))$('qnh').value=i?(x/33.8639).toFixed(2):Math.round(x*33.8639);calc()};
 $('root').oninput=calc;calc();
 },
 de:function(){
@@ -295,9 +299,10 @@ function calc(){
  for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
  v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
  if(v.dew>v.oat||v.wspd<0)bad=true;
- if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Bitte alle Felder mit gültigen Zahlen ausfüllen.</span>';return}
+ if(bad||v.qnh*($('qu').value=='inHg'?33.8639:1)<850||v.qnh*($('qu').value=='inHg'?33.8639:1)>1100||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Bitte alle Felder mit gültigen Zahlen ausfüllen.</span>';return}
  const ang=(v.wdir-v.hdg)*Math.PI/180;v.wind=v.wspd*Math.cos(ang);const xw=Math.abs(v.wspd*Math.sin(ang));
- const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const q=$('qu').value=='inHg'?v.qnh*33.8639:v.qnh;
+ const pa=v.elev+145366*(1-Math.pow(q/1013.25,0.190284));
  const isa=15-1.98*pa/1000;
  const e=6.112*Math.exp(17.62*v.dew/(243.12+v.dew)),p=1013.25*Math.pow(1-6.8756e-6*pa,5.2559);
  const tv=(v.oat+273.15)/(1-0.378*e/p)-273.15;
@@ -329,6 +334,7 @@ const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
 'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
 'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
 $('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('qu').onchange=()=>{const x=parseFloat($('qnh').value),i=$('qu').value=='inHg';if(isFinite(x)&&(i?x>100:x<100))$('qnh').value=i?(x/33.8639).toFixed(2):Math.round(x*33.8639);calc()};
 $('root').oninput=calc;calc();
 },
 es:function(){
@@ -341,9 +347,10 @@ function calc(){
  for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
  v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
  if(v.dew>v.oat||v.wspd<0)bad=true;
- if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Complete todos los campos con números válidos.</span>';return}
+ if(bad||v.qnh*($('qu').value=='inHg'?33.8639:1)<850||v.qnh*($('qu').value=='inHg'?33.8639:1)>1100||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Complete todos los campos con números válidos.</span>';return}
  const ang=(v.wdir-v.hdg)*Math.PI/180;v.wind=v.wspd*Math.cos(ang);const xw=Math.abs(v.wspd*Math.sin(ang));
- const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const q=$('qu').value=='inHg'?v.qnh*33.8639:v.qnh;
+ const pa=v.elev+145366*(1-Math.pow(q/1013.25,0.190284));
  const isa=15-1.98*pa/1000;
  const e=6.112*Math.exp(17.62*v.dew/(243.12+v.dew)),p=1013.25*Math.pow(1-6.8756e-6*pa,5.2559);
  const tv=(v.oat+273.15)/(1-0.378*e/p)-273.15;
@@ -375,6 +382,7 @@ const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
 'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
 'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
 $('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('qu').onchange=()=>{const x=parseFloat($('qnh').value),i=$('qu').value=='inHg';if(isFinite(x)&&(i?x>100:x<100))$('qnh').value=i?(x/33.8639).toFixed(2):Math.round(x*33.8639);calc()};
 $('root').oninput=calc;calc();
 }};
 const TITLES={fr:'Décollage en altitude',en:'High-altitude takeoff',de:'Start in großer Höhe',es:'Despegue en altitud'};

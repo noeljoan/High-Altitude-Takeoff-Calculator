@@ -16,6 +16,7 @@
 
 ## ✨ Features
 
+- 🧭 **Units:** QNH in hPa or inHg
 - 🌡️ **Atmosphere:** pressure altitude, density altitude (including humidity) and ISA deviation
 - 💨 **Wind:** headwind and crosswind components from wind direction, speed and runway heading
 - 🛫 **Takeoff:** estimated ground roll and distance to 15 m (50 ft), compared with runway length
