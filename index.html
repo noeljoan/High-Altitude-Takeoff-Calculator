@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Décollage en altitude</title>
+<meta name="claude:search" content="Calculateur en français pour pilotes : altitude-densité, distance de décollage estimée, masse et centrage. On saisit l’aérodrome, la météo, le chargement et les valeurs du manuel de vol.">
+<style>
+:root{color-scheme:light;--bg:#eef2f5;--card:#fff;--ink:#14263a;--mut:#526477;--line:#c5d0da;--acc:#1d5fa8;--ok:#1c7a4a;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1b28;--card:#172738;--ink:#e8eff6;--mut:#9fb1c3;--line:#32485d;--acc:#7cb8f5;--ok:#6fd39c;--bad:#ff8f85}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1b28;--card:#172738;--ink:#e8eff6;--mut:#9fb1c3;--line:#32485d;--acc:#7cb8f5;--ok:#6fd39c;--bad:#ff8f85}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.7rem}h2{font-size:1.05rem;margin:0 0 10px}
+p{color:var(--mut);margin:4px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:.92rem}
+input,select{width:105px;padding:6px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px}
+label:has(input+input) input{width:74px}label:has(input+input){justify-content:flex-end}label:has(input+input) input:first-of-type{margin-left:0}
+#res{margin:12px 0;border:2px solid var(--acc)}
+#da{font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.r{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:6px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body><main>
+<label style="justify-content:flex-end">Language <select id="lang" style="width:140px"><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
+<div id="root"></div></main>
+<template id="t-fr">
+<h1>Décollage en altitude</h1>
+<p>Estimation pour avion à hélice. Les valeurs préremplies sont des <b>exemples</b> : remplacez-les par celles du manuel de vol de votre avion.</p>
+<section id="res" aria-live="polite"></section>
+<section style="margin-bottom:12px"><label>Type d’avion<select id="type" style="width:170px"><option value="">Saisie libre</option><option>Cessna 150M</option><option>Cessna 170B</option><option>Cessna 172N</option><option>Cessna 172S</option></select></label><p>Valeurs indicatives, variables selon l’année : vérifiez-les dans votre manuel et votre fiche de pesée.</p></section>
+<div class="grid">
+<section><h2>Aérodrome et météo</h2>
+<label>Élévation (ft)<input id="elev" type="number" value="7000"></label>
+<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>Température (°C)<input id="oat" type="number" value="25"></label>
+<label>Vent de face (kt, − si arrière)<input id="wind" type="number" value="0"></label>
+<label>Longueur de piste (m)<input id="rwy" type="number" value="2000"></label>
+<label>Pente montante (%)<input id="slope" type="number" step="0.1" value="0"></label>
+<label>Piste<select id="surf"><option value="0">Revêtue</option><option value="0.2">Herbe sèche</option></select></label>
+</section>
+<section><h2>Manuel de vol (niveau mer, 15 °C)</h2>
+<label>Masse maximale (kg)<input id="mtow" type="number" value="1110"></label>
+<label>Roulement (m)<input id="roll" type="number" value="290"></label>
+<label>Passage des 15 m (m)<input id="d15" type="number" value="500"></label>
+<label>Moteur<select id="eng"><option value="0">Atmosphérique</option><option value="1">Turbocompressé</option></select></label>
+<label>Marge de sécurité (×)<input id="marge" type="number" step="0.1" value="1.5"></label>
+<label>Centrage limite avant (m)<input id="cgmin" type="number" step="0.01" value="0.89"></label>
+<label>Centrage limite arrière (m)<input id="cgmax" type="number" step="0.01" value="1.20"></label>
+</section>
+<section><h2>Chargement : masse (kg) et bras (m)</h2>
+<label>Avion à vide<input id="m0" type="number" value="750"><input id="a0" type="number" step="0.01" value="1.00" aria-label="Bras à vide"></label>
+<label>Places avant<input id="m1" type="number" value="150"><input id="a1" type="number" step="0.01" value="0.94" aria-label="Bras avant"></label>
+<label>Places arrière<input id="m2" type="number" value="0"><input id="a2" type="number" step="0.01" value="1.85" aria-label="Bras arrière"></label>
+<label>Bagages<input id="m3" type="number" value="10"><input id="a3" type="number" step="0.01" value="2.41" aria-label="Bras bagages"></label>
+<label>Carburant (litres)<input id="m4" type="number" value="120"><input id="a4" type="number" step="0.01" value="1.22" aria-label="Bras carburant"></label>
+<p>Carburant compté à 0,72 kg/L (AVGAS).</p>
+</section>
+</div>
+<section style="margin-top:12px"><h2>Règles générales à respecter</h2><p>Facteurs sur la distance de passage des 15 m (CAA britannique). Ils se multiplient entre eux.</p><ul><li>Masse +10 % : distance ×1,2</li><li>Altitude de l’aérodrome +1000 ft : ×1,1</li><li>Température +10 °C : ×1,1</li><li>Herbe sèche : ×1,2 ; herbe mouillée : ×1,3</li><li>Pente montante de 2 % : ×1,1</li><li>Vent arrière égal à 10 % de la vitesse de décollage : ×1,2</li><li>Marge de sécurité, après tous les facteurs : ×1,33 au minimum</li><li>Altitude-densité : environ +120 ft par °C au-dessus du standard</li><li>À mi-piste, avoir au moins 70 % de la vitesse de décollage, sinon interrompre</li><li>En altitude, moteur atmosphérique : régler la richesse avant le décollage selon le manuel</li><li>Ne jamais dépasser la masse maximale ni les limites de centrage</li></ul></section>
+<p>La distance est une approximation (masse², densité de l’air, perte de puissance, vent, piste). Elle ne remplace pas les tableaux du manuel de vol. L’humidité, non prise en compte, dégrade encore les performances. Montée et obstacles : à vérifier séparément.</p>
+</template>
+<template id="t-en">
+<h1>High-altitude takeoff</h1>
+<p>Estimate for propeller aircraft. Prefilled values are <b>examples</b>: replace them with those from your aircraft’s flight manual.</p>
+<section id="res" aria-live="polite"></section>
+<section style="margin-bottom:12px"><label>Aircraft type<select id="type" style="width:170px"><option value="">Manual entry</option><option>Cessna 150M</option><option>Cessna 170B</option><option>Cessna 172N</option><option>Cessna 172S</option></select></label><p>Indicative values that vary by year: check them in your manual and weighing report.</p></section>
+<div class="grid">
+<section><h2>Airfield and weather</h2>
+<label>Elevation (ft)<input id="elev" type="number" value="7000"></label>
+<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>Temperature (°C)<input id="oat" type="number" value="25"></label>
+<label>Headwind (kt, − if tailwind)<input id="wind" type="number" value="0"></label>
+<label>Runway length (m)<input id="rwy" type="number" value="2000"></label>
+<label>Uphill slope (%)<input id="slope" type="number" step="0.1" value="0"></label>
+<label>Runway<select id="surf"><option value="0">Paved</option><option value="0.2">Dry grass</option></select></label>
+</section>
+<section><h2>Flight manual (sea level, 15 °C)</h2>
+<label>Maximum weight (kg)<input id="mtow" type="number" value="1110"></label>
+<label>Ground roll (m)<input id="roll" type="number" value="290"></label>
+<label>Distance over 15 m (m)<input id="d15" type="number" value="500"></label>
+<label>Engine<select id="eng"><option value="0">Normally aspirated</option><option value="1">Turbocharged</option></select></label>
+<label>Safety margin (×)<input id="marge" type="number" step="0.1" value="1.5"></label>
+<label>Forward CG limit (m)<input id="cgmin" type="number" step="0.01" value="0.89"></label>
+<label>Aft CG limit (m)<input id="cgmax" type="number" step="0.01" value="1.20"></label>
+</section>
+<section><h2>Loading: weight (kg) and arm (m)</h2>
+<label>Empty aircraft<input id="m0" type="number" value="750"><input id="a0" type="number" step="0.01" value="1.00" aria-label="Empty arm"></label>
+<label>Front seats<input id="m1" type="number" value="150"><input id="a1" type="number" step="0.01" value="0.94" aria-label="Front arm"></label>
+<label>Rear seats<input id="m2" type="number" value="0"><input id="a2" type="number" step="0.01" value="1.85" aria-label="Rear arm"></label>
+<label>Baggage<input id="m3" type="number" value="10"><input id="a3" type="number" step="0.01" value="2.41" aria-label="Baggage arm"></label>
+<label>Fuel (litres)<input id="m4" type="number" value="120"><input id="a4" type="number" step="0.01" value="1.22" aria-label="Fuel arm"></label>
+<p>Fuel counted at 0.72 kg/L (AVGAS).</p>
+</section>
+</div>
+<section style="margin-top:12px"><h2>General rules to follow</h2><p>Factors on the distance to 15 m (UK CAA). Multiply them together.</p><ul><li>Weight +10%: distance ×1.2</li><li>Airfield elevation +1000 ft: ×1.1</li><li>Temperature +10 °C: ×1.1</li><li>Dry grass: ×1.2; wet grass: ×1.3</li><li>2% uphill slope: ×1.1</li><li>Tailwind of 10% of lift-off speed: ×1.2</li><li>Safety margin, after all factors: at least ×1.33</li><li>Density altitude: about +120 ft per °C above standard</li><li>At mid-runway, have at least 70% of lift-off speed, otherwise abort</li><li>At altitude, normally aspirated engine: lean the mixture before takeoff as the manual says</li><li>Never exceed maximum weight or CG limits</li></ul></section>
+<p>The distance is an approximation (weight², air density, power loss, wind, runway). It does not replace the flight manual tables. Humidity is not included and further reduces performance. Check climb and obstacles separately.</p>
+</template>
+<template id="t-de">
+<h1>Start in großer Höhe</h1>
+<p>Schätzung für Propellerflugzeuge. Die vorausgefüllten Werte sind <b>Beispiele</b>: Ersetzen Sie sie durch die Werte aus dem Flughandbuch.</p>
+<section id="res" aria-live="polite"></section>
+<section style="margin-bottom:12px"><label>Flugzeugtyp<select id="type" style="width:170px"><option value="">Freie Eingabe</option><option>Cessna 150M</option><option>Cessna 170B</option><option>Cessna 172N</option><option>Cessna 172S</option></select></label><p>Richtwerte, je nach Baujahr verschieden: im Handbuch und Wägebericht prüfen.</p></section>
+<div class="grid">
+<section><h2>Flugplatz und Wetter</h2>
+<label>Platzhöhe (ft)<input id="elev" type="number" value="7000"></label>
+<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>Temperatur (°C)<input id="oat" type="number" value="25"></label>
+<label>Gegenwind (kt, − bei Rückenwind)<input id="wind" type="number" value="0"></label>
+<label>Pistenlänge (m)<input id="rwy" type="number" value="2000"></label>
+<label>Steigung bergauf (%)<input id="slope" type="number" step="0.1" value="0"></label>
+<label>Piste<select id="surf"><option value="0">Befestigt</option><option value="0.2">Trockenes Gras</option></select></label>
+</section>
+<section><h2>Flughandbuch (Meereshöhe, 15 °C)</h2>
+<label>Höchstmasse (kg)<input id="mtow" type="number" value="1110"></label>
+<label>Startrollstrecke (m)<input id="roll" type="number" value="290"></label>
+<label>Strecke über 15 m (m)<input id="d15" type="number" value="500"></label>
+<label>Motor<select id="eng"><option value="0">Saugmotor</option><option value="1">Turbomotor</option></select></label>
+<label>Sicherheitsfaktor (×)<input id="marge" type="number" step="0.1" value="1.5"></label>
+<label>Vordere Schwerpunktgrenze (m)<input id="cgmin" type="number" step="0.01" value="0.89"></label>
+<label>Hintere Schwerpunktgrenze (m)<input id="cgmax" type="number" step="0.01" value="1.20"></label>
+</section>
+<section><h2>Beladung: Masse (kg) und Hebelarm (m)</h2>
+<label>Leermasse<input id="m0" type="number" value="750"><input id="a0" type="number" step="0.01" value="1.00" aria-label="Hebelarm leer"></label>
+<label>Vordersitze<input id="m1" type="number" value="150"><input id="a1" type="number" step="0.01" value="0.94" aria-label="Hebelarm vorne"></label>
+<label>Rücksitze<input id="m2" type="number" value="0"><input id="a2" type="number" step="0.01" value="1.85" aria-label="Hebelarm hinten"></label>
+<label>Gepäck<input id="m3" type="number" value="10"><input id="a3" type="number" step="0.01" value="2.41" aria-label="Hebelarm Gepäck"></label>
+<label>Kraftstoff (Liter)<input id="m4" type="number" value="120"><input id="a4" type="number" step="0.01" value="1.22" aria-label="Hebelarm Kraftstoff"></label>
+<p>Kraftstoff mit 0,72 kg/L gerechnet (AVGAS).</p>
+</section>
+</div>
+<section style="margin-top:12px"><h2>Allgemeine Regeln</h2><p>Faktoren für die Strecke über 15 m (britische CAA). Sie werden miteinander multipliziert.</p><ul><li>Masse +10 %: Strecke ×1,2</li><li>Platzhöhe +1000 ft: ×1,1</li><li>Temperatur +10 °C: ×1,1</li><li>Trockenes Gras: ×1,2; nasses Gras: ×1,3</li><li>2 % Steigung bergauf: ×1,1</li><li>Rückenwind von 10 % der Abhebegeschwindigkeit: ×1,2</li><li>Sicherheitsfaktor nach allen Faktoren: mindestens ×1,33</li><li>Dichtehöhe: etwa +120 ft je °C über Standard</li><li>Auf halber Piste mindestens 70 % der Abhebegeschwindigkeit, sonst Startabbruch</li><li>In der Höhe bei Saugmotoren: Gemisch vor dem Start laut Handbuch verarmen</li><li>Höchstmasse und Schwerpunktgrenzen nie überschreiten</li></ul></section>
+<p>Die Strecke ist eine Näherung (Masse², Luftdichte, Leistungsverlust, Wind, Piste). Sie ersetzt nicht die Tabellen im Flughandbuch. Die nicht berücksichtigte Luftfeuchte verschlechtert die Leistung zusätzlich. Steigflug und Hindernisse separat prüfen.</p>
+</template>
+<template id="t-es">
+<h1>Despegue en altitud</h1>
+<p>Estimación para avión de hélice. Los valores iniciales son <b>ejemplos</b>: sustitúyalos por los del manual de vuelo de su avión.</p>
+<section id="res" aria-live="polite"></section>
+<section style="margin-bottom:12px"><label>Tipo de avión<select id="type" style="width:170px"><option value="">Entrada libre</option><option>Cessna 150M</option><option>Cessna 170B</option><option>Cessna 172N</option><option>Cessna 172S</option></select></label><p>Valores orientativos que varían según el año: verifíquelos en su manual y hoja de pesaje.</p></section>
+<div class="grid">
+<section><h2>Aeródromo y meteorología</h2>
+<label>Elevación (ft)<input id="elev" type="number" value="7000"></label>
+<label>QNH (hPa)<input id="qnh" type="number" value="1020"></label>
+<label>Temperatura (°C)<input id="oat" type="number" value="25"></label>
+<label>Viento de frente (kt, − si es de cola)<input id="wind" type="number" value="0"></label>
+<label>Longitud de pista (m)<input id="rwy" type="number" value="2000"></label>
+<label>Pendiente ascendente (%)<input id="slope" type="number" step="0.1" value="0"></label>
+<label>Pista<select id="surf"><option value="0">Pavimentada</option><option value="0.2">Césped seco</option></select></label>
+</section>
+<section><h2>Manual de vuelo (nivel del mar, 15 °C)</h2>
+<label>Peso máximo (kg)<input id="mtow" type="number" value="1110"></label>
+<label>Carrera de despegue (m)<input id="roll" type="number" value="290"></label>
+<label>Distancia hasta 15 m (m)<input id="d15" type="number" value="500"></label>
+<label>Motor<select id="eng"><option value="0">Atmosférico</option><option value="1">Turboalimentado</option></select></label>
+<label>Margen de seguridad (×)<input id="marge" type="number" step="0.1" value="1.5"></label>
+<label>Límite delantero del CG (m)<input id="cgmin" type="number" step="0.01" value="0.89"></label>
+<label>Límite trasero del CG (m)<input id="cgmax" type="number" step="0.01" value="1.20"></label>
+</section>
+<section><h2>Carga: peso (kg) y brazo (m)</h2>
+<label>Avión vacío<input id="m0" type="number" value="750"><input id="a0" type="number" step="0.01" value="1.00" aria-label="Brazo en vacío"></label>
+<label>Asientos delanteros<input id="m1" type="number" value="150"><input id="a1" type="number" step="0.01" value="0.94" aria-label="Brazo delantero"></label>
+<label>Asientos traseros<input id="m2" type="number" value="0"><input id="a2" type="number" step="0.01" value="1.85" aria-label="Brazo trasero"></label>
+<label>Equipaje<input id="m3" type="number" value="10"><input id="a3" type="number" step="0.01" value="2.41" aria-label="Brazo equipaje"></label>
+<label>Combustible (litros)<input id="m4" type="number" value="120"><input id="a4" type="number" step="0.01" value="1.22" aria-label="Brazo combustible"></label>
+<p>Combustible calculado a 0,72 kg/L (AVGAS).</p>
+</section>
+</div>
+<section style="margin-top:12px"><h2>Reglas generales a respetar</h2><p>Factores sobre la distancia hasta 15 m (CAA británica). Se multiplican entre sí.</p><ul><li>Peso +10 %: distancia ×1,2</li><li>Elevación del aeródromo +1000 ft: ×1,1</li><li>Temperatura +10 °C: ×1,1</li><li>Césped seco: ×1,2; césped mojado: ×1,3</li><li>Pendiente ascendente del 2 %: ×1,1</li><li>Viento de cola del 10 % de la velocidad de despegue: ×1,2</li><li>Margen de seguridad, después de todos los factores: mínimo ×1,33</li><li>Altitud de densidad: unos +120 ft por °C sobre la estándar</li><li>A media pista, tener al menos el 70 % de la velocidad de despegue; si no, abortar</li><li>En altura, motor atmosférico: ajustar la mezcla antes del despegue según el manual</li><li>Nunca exceder el peso máximo ni los límites de centrado</li></ul></section>
+<p>La distancia es una aproximación (peso², densidad del aire, pérdida de potencia, viento, pista). No sustituye las tablas del manual de vuelo. La humedad, no incluida, reduce aún más el rendimiento. Verifique aparte el ascenso y los obstáculos.</p>
+</template>
+<script>
+const APP={fr:function(){
+const $=i=>document.getElementById(i);
+function calc(){
+ const ids=['elev','qnh','oat','wind','rwy','slope','surf','mtow','roll','d15','eng','marge'];
+ const v={};let bad=false;
+ ids.forEach(i=>{v[i]=parseFloat($(i).value);if(!isFinite(v[i]))bad=true});
+ let W=0,M=0;
+ for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
+ v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
+ if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Remplissez tous les champs avec des nombres valides.</span>';return}
+ const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const isa=15-1.98*pa/1000;
+ const da=pa+118.8*(v.oat-isa);
+ const s=Math.pow(1-6.8756e-6*da,4.2559);
+ const P=v.eng?1:(s-0.117)/0.883;
+ let f=Math.pow(W/v.mtow,2)/(s*P);
+ f*=v.wind>=0?Math.max(0.5,1-0.1*v.wind/9):1-0.1*v.wind/2;
+ const slope=1+0.1*Math.max(0,v.slope);
+ const roll=v.roll*f*slope*(1+v.surf);
+ const d15=v.d15*f+(roll-v.roll*f);
+ const need=d15*v.marge, cg=M/W;
+ const over=W>v.mtow, cgbad=!noCg&&(cg<v.cgmin||cg>v.cgmax), short=need>v.rwy;
+ const out=da>10000||v.wind<-10;
+ const r=(a,b,c='')=>`<div class="r"><span>${a}</span><span class="${c}">${b}</span></div>`;
+ const n=x=>Math.round(x).toLocaleString('fr-FR');
+ $('res').innerHTML=`<div>Altitude-densité</div><div id="da">${n(da)} ft</div>`
+ +r('Altitude-pression',n(pa)+' ft')+r('Écart à l’atmosphère standard',(v.oat>=isa?'+':'')+n(v.oat-isa)+' °C')
+ +r('Roulement estimé',n(roll)+' m')+r('Passage des 15 m estimé',n(d15)+' m')
+ +r('Avec marge, piste de '+n(v.rwy)+' m',n(need)+' m : '+(short?'piste trop courte':'longueur suffisante'),short?'bad':'ok')
+ +r('Masse au décollage',n(W)+' kg : '+(over?'SURCHARGE de '+n(W-v.mtow)+' kg':'sous le maximum'),over?'bad':'ok')
+ +r('Centre de gravité',cg.toFixed(2)+' m : '+(noCg?'à saisir':cgbad?'HORS LIMITES':'dans les limites'),noCg?'':cgbad?'bad':'ok')
+ +(over||cgbad?'<p class="bad">Ne pas décoller avec ce chargement.</p>':'')
+ +(out?'<p class="bad">Conditions extrêmes : l’estimation n’est pas fiable, utilisez uniquement le manuel de vol.</p>':'');
+}
+const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
+'Cessna 170B':[998,222,555,'','',547,.93,.91,1.78,2.41,140,1.22],
+'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
+'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
+$('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('root').oninput=calc;calc();
+},
+en:function(){
+const $=i=>document.getElementById(i);
+function calc(){
+ const ids=['elev','qnh','oat','wind','rwy','slope','surf','mtow','roll','d15','eng','marge'];
+ const v={};let bad=false;
+ ids.forEach(i=>{v[i]=parseFloat($(i).value);if(!isFinite(v[i]))bad=true});
+ let W=0,M=0;
+ for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
+ v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
+ if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Fill in every field with valid numbers.</span>';return}
+ const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const isa=15-1.98*pa/1000;
+ const da=pa+118.8*(v.oat-isa);
+ const s=Math.pow(1-6.8756e-6*da,4.2559);
+ const P=v.eng?1:(s-0.117)/0.883;
+ let f=Math.pow(W/v.mtow,2)/(s*P);
+ f*=v.wind>=0?Math.max(0.5,1-0.1*v.wind/9):1-0.1*v.wind/2;
+ const slope=1+0.1*Math.max(0,v.slope);
+ const roll=v.roll*f*slope*(1+v.surf);
+ const d15=v.d15*f+(roll-v.roll*f);
+ const need=d15*v.marge, cg=M/W;
+ const over=W>v.mtow, cgbad=!noCg&&(cg<v.cgmin||cg>v.cgmax), short=need>v.rwy;
+ const out=da>10000||v.wind<-10;
+ const r=(a,b,c='')=>`<div class="r"><span>${a}</span><span class="${c}">${b}</span></div>`;
+ const n=x=>Math.round(x).toLocaleString('en-GB');
+ $('res').innerHTML=`<div>Density altitude</div><div id="da">${n(da)} ft</div>`
+ +r('Pressure altitude',n(pa)+' ft')+r('Deviation from standard atmosphere',(v.oat>=isa?'+':'')+n(v.oat-isa)+' °C')
+ +r('Estimated ground roll',n(roll)+' m')+r('Estimated distance over 15 m',n(d15)+' m')
+ +r('With margin, runway of '+n(v.rwy)+' m',n(need)+' m : '+(short?'runway too short':'long enough'),short?'bad':'ok')
+ +r('Takeoff weight',n(W)+' kg : '+(over?'OVERWEIGHT by '+n(W-v.mtow)+' kg':'below maximum'),over?'bad':'ok')
+ +r('Centre of gravity',cg.toFixed(2)+' m : '+(noCg?'to be entered':cgbad?'OUT OF LIMITS':'within limits'),noCg?'':cgbad?'bad':'ok')
+ +(over||cgbad?'<p class="bad">Do not take off with this loading.</p>':'')
+ +(out?'<p class="bad">Extreme conditions: the estimate is unreliable, use only the flight manual.</p>':'');
+}
+const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
+'Cessna 170B':[998,222,555,'','',547,.93,.91,1.78,2.41,140,1.22],
+'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
+'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
+$('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('root').oninput=calc;calc();
+},
+de:function(){
+const $=i=>document.getElementById(i);
+function calc(){
+ const ids=['elev','qnh','oat','wind','rwy','slope','surf','mtow','roll','d15','eng','marge'];
+ const v={};let bad=false;
+ ids.forEach(i=>{v[i]=parseFloat($(i).value);if(!isFinite(v[i]))bad=true});
+ let W=0,M=0;
+ for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
+ v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
+ if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Bitte alle Felder mit gültigen Zahlen ausfüllen.</span>';return}
+ const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const isa=15-1.98*pa/1000;
+ const da=pa+118.8*(v.oat-isa);
+ const s=Math.pow(1-6.8756e-6*da,4.2559);
+ const P=v.eng?1:(s-0.117)/0.883;
+ let f=Math.pow(W/v.mtow,2)/(s*P);
+ f*=v.wind>=0?Math.max(0.5,1-0.1*v.wind/9):1-0.1*v.wind/2;
+ const slope=1+0.1*Math.max(0,v.slope);
+ const roll=v.roll*f*slope*(1+v.surf);
+ const d15=v.d15*f+(roll-v.roll*f);
+ const need=d15*v.marge, cg=M/W;
+ const over=W>v.mtow, cgbad=!noCg&&(cg<v.cgmin||cg>v.cgmax), short=need>v.rwy;
+ const out=da>10000||v.wind<-10;
+ const r=(a,b,c='')=>`<div class="r"><span>${a}</span><span class="${c}">${b}</span></div>`;
+ const n=x=>Math.round(x).toLocaleString('de-DE');
+ $('res').innerHTML=`<div>Dichtehöhe</div><div id="da">${n(da)} ft</div>`
+ +r('Druckhöhe',n(pa)+' ft')+r('Abweichung von der Standardatmosphäre',(v.oat>=isa?'+':'')+n(v.oat-isa)+' °C')
+ +r('Geschätzte Startrollstrecke',n(roll)+' m')+r('Geschätzte Strecke über 15 m',n(d15)+' m')
+ +r('Mit Sicherheitsfaktor, Piste '+n(v.rwy)+' m',n(need)+' m : '+(short?'Piste zu kurz':'Länge ausreichend'),short?'bad':'ok')
+ +r('Startmasse',n(W)+' kg : '+(over?'ÜBERLADEN um '+n(W-v.mtow)+' kg':'unter dem Maximum'),over?'bad':'ok')
+ +r('Schwerpunkt',cg.toFixed(2)+' m : '+(noCg?'bitte eingeben':cgbad?'AUSSERHALB DER GRENZEN':'innerhalb der Grenzen'),noCg?'':cgbad?'bad':'ok')
+ +(over||cgbad?'<p class="bad">Mit dieser Beladung nicht starten.</p>':'')
+ +(out?'<p class="bad">Extreme Bedingungen: Die Schätzung ist unzuverlässig, nur das Flughandbuch verwenden.</p>':'');
+}
+const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
+'Cessna 170B':[998,222,555,'','',547,.93,.91,1.78,2.41,140,1.22],
+'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
+'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
+$('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('root').oninput=calc;calc();
+},
+es:function(){
+const $=i=>document.getElementById(i);
+function calc(){
+ const ids=['elev','qnh','oat','wind','rwy','slope','surf','mtow','roll','d15','eng','marge'];
+ const v={};let bad=false;
+ ids.forEach(i=>{v[i]=parseFloat($(i).value);if(!isFinite(v[i]))bad=true});
+ let W=0,M=0;
+ for(let i=0;i<5;i++){let m=parseFloat($('m'+i).value),a=parseFloat($('a'+i).value);if(!isFinite(m)||!isFinite(a)||m<0){bad=true;continue}if(i==4)m*=0.72;W+=m;M+=m*a}
+ v.cgmin=parseFloat($('cgmin').value);v.cgmax=parseFloat($('cgmax').value);const noCg=!(v.cgmin<v.cgmax);
+ if(bad||v.qnh<=0||v.mtow<=0||W<=0){$('res').innerHTML='<span class="bad">Complete todos los campos con números válidos.</span>';return}
+ const pa=v.elev+145366*(1-Math.pow(v.qnh/1013.25,0.190284));
+ const isa=15-1.98*pa/1000;
+ const da=pa+118.8*(v.oat-isa);
+ const s=Math.pow(1-6.8756e-6*da,4.2559);
+ const P=v.eng?1:(s-0.117)/0.883;
+ let f=Math.pow(W/v.mtow,2)/(s*P);
+ f*=v.wind>=0?Math.max(0.5,1-0.1*v.wind/9):1-0.1*v.wind/2;
+ const slope=1+0.1*Math.max(0,v.slope);
+ const roll=v.roll*f*slope*(1+v.surf);
+ const d15=v.d15*f+(roll-v.roll*f);
+ const need=d15*v.marge, cg=M/W;
+ const over=W>v.mtow, cgbad=!noCg&&(cg<v.cgmin||cg>v.cgmax), short=need>v.rwy;
+ const out=da>10000||v.wind<-10;
+ const r=(a,b,c='')=>`<div class="r"><span>${a}</span><span class="${c}">${b}</span></div>`;
+ const n=x=>Math.round(x).toLocaleString('es-MX');
+ $('res').innerHTML=`<div>Altitud de densidad</div><div id="da">${n(da)} ft</div>`
+ +r('Altitud de presión',n(pa)+' ft')+r('Desviación de la atmósfera estándar',(v.oat>=isa?'+':'')+n(v.oat-isa)+' °C')
+ +r('Carrera estimada',n(roll)+' m')+r('Distancia estimada hasta 15 m',n(d15)+' m')
+ +r('Con margen, pista de '+n(v.rwy)+' m',n(need)+' m : '+(short?'pista demasiado corta':'longitud suficiente'),short?'bad':'ok')
+ +r('Peso al despegue',n(W)+' kg : '+(over?'SOBRECARGA de '+n(W-v.mtow)+' kg':'por debajo del máximo'),over?'bad':'ok')
+ +r('Centro de gravedad',cg.toFixed(2)+' m : '+(noCg?'por introducir':cgbad?'FUERA DE LÍMITES':'dentro de límites'),noCg?'':cgbad?'bad':'ok')
+ +(over||cgbad?'<p class="bad">No despegar con esta carga.</p>':'')
+ +(out?'<p class="bad">Condiciones extremas: la estimación no es fiable, use solo el manual de vuelo.</p>':'');
+}
+const T={'Cessna 150M':[726,224,422,.84,.95,504,.84,.99,0,1.63,85,1.07],
+'Cessna 170B':[998,222,555,'','',547,.93,.91,1.78,2.41,140,1.22],
+'Cessna 172N':[1043,245,439,.98,1.20,632,1,.94,1.85,2.41,150,1.22],
+'Cessna 172S':[1157,293,497,1.04,1.20,762,1.02,.94,1.85,2.41,200,1.22]};
+$('type').addEventListener('input',()=>{const p=T[$('type').value];if(p){['mtow','roll','d15','cgmin','cgmax','m0','a0','a1','a2','a3','m4','a4'].forEach((k,i)=>$(k).value=p[i]);$('eng').value=0}calc()});
+$('root').oninput=calc;calc();
+}};
+const TITLES={fr:'Décollage en altitude',en:'High-altitude takeoff',de:'Start in großer Höhe',es:'Despegue en altitud'};
+const L=document.getElementById('lang'),root=document.getElementById('root');
+function show(k){
+ const old=[...root.querySelectorAll('input,select')].map(e=>e.value);
+ root.innerHTML=document.getElementById('t-'+k).innerHTML;
+ const now=root.querySelectorAll('input,select');
+ APP[k]();
+ if(old.length){now.forEach((e,i)=>e.value=old[i]);root.oninput()}
+ document.documentElement.lang=k;document.title=TITLES[k];L.value=k;
+ try{localStorage.setItem('lang',k)}catch(e){}
+}
+L.onchange=()=>show(L.value);
+let start='fr';try{start=localStorage.getItem('lang')||'fr'}catch(e){}
+show(APP[start]?start:'fr');
+</script>
+</body></html>
