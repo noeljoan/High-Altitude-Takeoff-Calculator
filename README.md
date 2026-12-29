@@ -16,7 +16,8 @@
 
 ## ✨ Features
 
-- 🌡️ **Atmosphere:** pressure altitude, density altitude and ISA deviation
+- 🌡️ **Atmosphere:** pressure altitude, density altitude (including humidity) and ISA deviation
+- 💨 **Wind:** headwind and crosswind components from wind direction, speed and runway heading
 - 🛫 **Takeoff:** estimated ground roll and distance to 15 m (50 ft), compared with runway length
 - ⚖️ **Weight & balance:** takeoff weight and centre of gravity check
 - 🛩️ **Presets:** Cessna 150M, 170B, 172N and 172S
@@ -39,14 +40,17 @@ No installation, build step or dependencies. It works offline.
 |---|---|
 | Pressure altitude | `elevation + 145366 × (1 − (QNH / 1013.25)^0.190284)` |
 | ISA temperature | `15 − 1.98 × PA / 1000` |
-| Density altitude | `PA + 118.8 × (OAT − ISA)` |
+| Vapour pressure (hPa) | `e = 6.112 × exp(17.62 × Td / (243.12 + Td))` |
+| Virtual temperature (K) | `Tv = (OAT + 273.15) / (1 − 0.378 × e / p)` |
+| Density altitude | `PA + 118.8 × (Tv − 273.15 − ISA)` |
 | Takeoff distance | Scaled by weight², air density, engine power loss, wind, slope and surface |
 | Fuel weight | 0.72 kg/L (AVGAS) |
 
 ## ⚠️ Limitations
 
 - Distances are approximations, not certified performance data.
-- Humidity and climb performance are not calculated.
+- The humidity effect on engine power is only approximated.
+- Climb performance is not calculated.
 - Some preset values come from secondary sources or are unverified, especially CG limits, arms and fuel capacity.
 - Empty weight and arm differ for every individual aircraft.
 - CG limits for the Cessna 170B must be entered manually.
